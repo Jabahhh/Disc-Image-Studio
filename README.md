@@ -1,7 +1,9 @@
-[README.md](https://github.com/user-attachments/files/36380824/README.md)
-# Disc Image Studio
+[README.md](https://github.com/user-attachments/files/36526021/README.md)
+# Disc Image Studio + RomPatcher
 
-<img width="993" height="686" alt="01" src="https://github.com/user-attachments/assets/7af6b26f-5178-4388-8e6c-4a058f492dfa" />
+<img width="988" height="685" alt="01" src="https://github.com/user-attachments/assets/9f6a712e-33b3-479a-922c-b50ee4843844" />
+<img width="994" height="681" alt="02" src="https://github.com/user-attachments/assets/7c55d7f0-16b9-4e63-9eb0-1fa1f5cd4517" />
+
 
 
 **[Português (Brasil)](#português-brasil)** · **[English](#english)**
@@ -43,6 +45,9 @@
 - Extrai uma, várias ou todas as faixas (BIN completo ou áudio em WAV)
 - Adiciona, substitui, remove e reordena faixas de áudio (PS1)
 - **Reparo de faixas:** separa um BIN/CUE de PS1 que foi salvo com tudo em um único arquivo, usando o CUE original, os arquivos `.DA` do jogo ou os silêncios do áudio (estimativa)
+
+**RomPatcher**
+- Aplica e cria patches IPS, EBP, UPS, BPS, APS, PPF e RUP, e aplica xdelta (veja a seção abaixo)
 
 **Interface**
 - Português (Brasil) e inglês, conforme o idioma do sistema
@@ -97,6 +102,64 @@ O AppImage traz o Mono e as bibliotecas necessárias (x86_64, construído sobre 
 | Delete | Remover |
 | Enter | Abrir arquivo ou pasta |
 | Backspace | Voltar à pasta anterior |
+
+### 🩹 RomPatcher integrado (v2.6)
+
+O Disc Image Studio inclui o **RomPatcher**, baseado no **[RomPatcher.js 3.2.1](https://github.com/marcrobledo/RomPatcher.js)** de **Marc Robledo**. Ele permite **aplicar** e **criar** patches de ROMs e imagens de disco direto no programa, sem navegador e sem internet.
+
+O RomPatcher.js é feito em JavaScript. Aqui, os formatos de patch foram **reescritos em C#** (`src/Patching.cs`), e o código funciona sem depender da interface. Não há JavaScript, navegador embutido nem dependências extras.
+
+**Como abrir:** menu **RomPatcher**, ao lado de **Ajuda**.
+
+| Item do menu | O que faz |
+|---|---|
+| **Aplicar Patch…** | Abre a janela na aba de aplicar. Se há uma imagem aberta no programa, ela já vem preenchida como ROM |
+| **Criar Patch…** | Abre a janela na aba de criar patch a partir de um original e de um modificado |
+| **Configurações…** | Opções do RomPatcher (veja abaixo) |
+| **Abrir RomPatcher independente** | Abre o RomPatcher em uma janela própria, com botão na barra de tarefas, que funciona em paralelo ao programa |
+
+**Aplicar um patch**
+1. Escolha a ROM (ou imagem ISO/BIN) e o arquivo de patch, ou arraste os dois para a janela.
+2. O programa mostra o formato, a descrição e o checksum esperado pelo patch, e compara com o CRC32 da sua ROM (verde = confere, vermelho = não confere).
+3. Clique em **Aplicar patch** e escolha onde salvar. O nome sugerido é `NomeDaRom (patched).ext`, e a ROM original nunca é alterada.
+4. Se a ROM não confere e a validação não é obrigatória, o programa pede confirmação antes de aplicar.
+
+**Criar um patch:** escolha o arquivo original e o modificado, o formato e, no RUP, uma descrição. O patch é salvo com a extensão do formato.
+
+**Formatos**
+
+| Formato | Aplicar | Criar | Observações |
+|---|:-:|:-:|---|
+| IPS | ✅ | ✅ | Endereços até 16 MB (0xFFFFFF) |
+| EBP | ✅ | ✅ | IPS com metadados em JSON; não reduz o tamanho do arquivo |
+| UPS | ✅ | ✅ | Com CRC32 de entrada e saída |
+| BPS | ✅ | ✅ | Criação com delta se o original tem até 4 MB; acima disso, modo linear |
+| APS (N64) | ✅ | ✅ | |
+| APS (GBA) | ✅ | ❌ | Somente aplicar |
+| PPF | ✅ | ✅ | Versões 1, 2 e 3, com dados de desfazer |
+| RUP (NINJA 2) | ✅ | ✅ | Com MD5 |
+| xdelta / VCDIFF | ✅ | ❌ | Somente sem compressão secundária: crie o patch com `xdelta3 -S none` |
+| BDF (bsdiff) | ❌ | ❌ | Não suportado (exige bzip2) |
+| PMSR | ❌ | ❌ | Não suportado |
+
+Se um patch (PPF ou RUP) já estiver aplicado na ROM, o programa avisa que ele foi aplicado ao contrário e que o resultado é a ROM original.
+
+Se o patch for de um formato não suportado, ou usar um recurso não suportado (como compressão secundária do xdelta), o programa explica o motivo em vez de gerar um arquivo errado.
+
+**Configurações do RomPatcher** (salvas no `.ini`, ao lado do programa)
+- **Exigir checksum válido:** bloqueia o patch quando a ROM não confere.
+- **Remover header da ROM antes de aplicar:** iNES/fwNES (NES), LNX (Lynx) e header de cópia (SNES). O patch é aplicado à ROM sem header e o header original é recolocado no resultado.
+- **Adicionar header temporário:** para patches feitos em ROMs com header (NES/FDS, SNES, Lynx). O header é removido do resultado.
+- **Corrigir checksum da ROM gerada:** Game Boy e Mega Drive.
+- **Adicionar sufixo "(patched)" ao nome do arquivo.**
+
+**Limites**
+- Arquivos de até **1 GB** (o RomPatcher trabalha na memória).
+- Imagens CUE com vários BINs devem ser corrigidas arquivo a arquivo: aplique o patch no BIN da faixa de dados.
+
+**Verificação:** o motor de patches foi testado criando e aplicando de volta patches de todos os formatos (tamanho igual, maior e menor), e comparado com o RomPatcher.js 3.2.1 original: o JS aplicou os patches criados em C# e o C# aplicou os patches criados pelo JS. O VCDIFF foi conferido com o xdelta3.
+
+**Créditos e licença:** RomPatcher.js © Marc Robledo, licença MIT. O texto da licença está em [`THIRD_PARTY_LICENSES.txt`](THIRD_PARTY_LICENSES.txt). O ícone do RomPatcher pertence ao projeto original.
 
 ### Limitações e avisos
 
@@ -218,6 +281,64 @@ The AppImage bundles Mono and the libraries it needs (x86_64, built on Ubuntu 20
 | Delete | Remove |
 | Enter | Open file or folder |
 | Backspace | Go to the parent folder |
+
+### 🩹 Built-in RomPatcher (v2.6)
+
+Disc Image Studio includes **RomPatcher**, based on **[RomPatcher.js 3.2.1](https://github.com/marcrobledo/RomPatcher.js)** by **Marc Robledo**. It lets you **apply** and **create** patches for ROMs and disc images right inside the program, with no browser and no internet connection.
+
+RomPatcher.js is written in JavaScript. Here, the patch formats were **rewritten in C#** (`src/Patching.cs`), and the engine works independently of the user interface. There is no JavaScript, embedded browser or extra dependency.
+
+**How to open it:** the **RomPatcher** menu, next to **Help**.
+
+| Menu item | What it does |
+|---|---|
+| **Apply Patch…** | Opens the window on the apply tab. If an image is open in the program, it is pre-filled as the ROM |
+| **Create Patch…** | Opens the window on the create tab, to build a patch from an original and a modified file |
+| **Settings…** | RomPatcher options (see below) |
+| **Open stand-alone RomPatcher** | Opens RomPatcher in its own window, with its own taskbar button, that works alongside the main program |
+
+**Applying a patch**
+1. Pick the ROM (or ISO/BIN image) and the patch file, or drag both onto the window.
+2. The program shows the format, the description and the checksum the patch expects, and compares it with your ROM's CRC32 (green = match, red = mismatch).
+3. Click **Apply patch** and choose where to save. The suggested name is `RomName (patched).ext`; the original ROM is never modified.
+4. If the ROM does not match and validation is not required, the program asks for confirmation first.
+
+**Creating a patch:** pick the original and modified files, the format and, for RUP, a description. The patch is saved with the format's extension.
+
+**Formats**
+
+| Format | Apply | Create | Notes |
+|---|:-:|:-:|---|
+| IPS | ✅ | ✅ | Addresses up to 16 MB (0xFFFFFF) |
+| EBP | ✅ | ✅ | IPS with JSON metadata; cannot shrink the file |
+| UPS | ✅ | ✅ | With input and output CRC32 |
+| BPS | ✅ | ✅ | Delta creation when the original is up to 4 MB; linear mode above that |
+| APS (N64) | ✅ | ✅ | |
+| APS (GBA) | ✅ | ❌ | Apply only |
+| PPF | ✅ | ✅ | Versions 1, 2 and 3, with undo data |
+| RUP (NINJA 2) | ✅ | ✅ | With MD5 |
+| xdelta / VCDIFF | ✅ | ❌ | Without secondary compression only: create the patch with `xdelta3 -S none` |
+| BDF (bsdiff) | ❌ | ❌ | Not supported (needs bzip2) |
+| PMSR | ❌ | ❌ | Not supported |
+
+If a patch (PPF or RUP) is already applied to the ROM, the program warns that it was applied backwards and that the result is the original ROM.
+
+If a patch uses an unsupported format or feature (such as xdelta secondary compression), the program explains why instead of producing a wrong file.
+
+**RomPatcher settings** (stored in the `.ini` next to the program)
+- **Require valid checksum:** blocks the patch when the ROM does not match.
+- **Remove ROM header before patching:** iNES/fwNES (NES), LNX (Lynx) and copier header (SNES). The patch is applied to the headerless ROM and the original header is put back on the result.
+- **Add temporary header:** for patches made on headered ROMs (NES/FDS, SNES, Lynx). The header is removed from the result.
+- **Fix checksum of the patched ROM:** Game Boy and Mega Drive.
+- **Add "(patched)" suffix to the file name.**
+
+**Limits**
+- Files up to **1 GB** (RomPatcher works in memory).
+- Multi-BIN CUE images are patched file by file: apply the patch to the data track's BIN.
+
+**Verification:** the patch engine was tested by creating and re-applying patches of every format (same, larger and smaller size), and compared with the original RomPatcher.js 3.2.1: the JS applied the patches created in C#, and the C# applied the patches created by the JS. VCDIFF was checked against xdelta3.
+
+**Credits and license:** RomPatcher.js © Marc Robledo, MIT license. The license text is in [`THIRD_PARTY_LICENSES.txt`](THIRD_PARTY_LICENSES.txt). The RomPatcher icon belongs to the original project.
 
 ### Limitations and warnings
 
